@@ -1,0 +1,352 @@
+<title>Automation Studio Test Run</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Public+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a field test sheet. Sticky progress bar, a group index on wide screens, one card per test with steps, expected result and a 3-state verdict. */
+:root {
+  --paper: #f6f7f5;
+  --sheet: #ffffff;
+  --ink: #17201d;
+  --muted: #5a6762;
+  --line: #dde3df;
+  --accent: #0d6b5f;
+  --accent-soft: #e2f1ee;
+  --pass: #1d7a3e;
+  --pass-soft: #e3f3e8;
+  --issue: #b4410f;
+  --issue-soft: #fbe9df;
+  --code-bg: #eef2f0;
+  --font-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Public Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #111614; --sheet: #182019; --ink: #e6ece9; --muted: #9aa8a2; --line: #2b3632;
+    --accent: #4fc2ae; --accent-soft: #173a34; --pass: #5fd08a; --pass-soft: #173524;
+    --issue: #f08a5d; --issue-soft: #3d2216; --code-bg: #1f2925; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #111614; --sheet: #182019; --ink: #e6ece9; --muted: #9aa8a2; --line: #2b3632;
+  --accent: #4fc2ae; --accent-soft: #173a34; --pass: #5fd08a; --pass-soft: #173524;
+  --issue: #f08a5d; --issue-soft: #3d2216; --code-bg: #1f2925; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--paper); color: var(--ink); font: 15px/1.6 var(--font-body); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--sheet); }
+a { color: var(--accent); }
+code, kbd { font-family: var(--font-mono); font-size: 0.86em; background: var(--code-bg); padding: 0.1em 0.35em; border-radius: 4px; overflow-wrap: anywhere; }
+kbd { border: 1px solid var(--line); }
+.wrap { max-width: 1120px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+
+header.bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--sheet); border-bottom: 1px solid var(--line); }
+header.bar .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; padding-block: 12px; }
+.brand { font-family: var(--font-display); font-weight: 700; font-size: 1.15rem; letter-spacing: -0.01em; }
+.progress { flex: 1 1 260px; display: flex; align-items: center; gap: 12px; min-width: 0; }
+.track { flex: 1; height: 8px; border-radius: 99px; background: var(--line); overflow: hidden; display: flex; }
+.track span { height: 100%; transition: width 0.3s ease; }
+.track .p { background: var(--pass); }
+.track .i { background: var(--issue); }
+.counts { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 0.86rem; white-space: nowrap; }
+.btn { font: 600 0.86rem var(--font-body); border: 1px solid var(--line); background: var(--sheet); color: var(--ink); padding: 7px 12px; border-radius: 8px; cursor: pointer; }
+.btn:hover { border-color: var(--accent); }
+.btn:focus-visible, .verdict button:focus-visible, .copy:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--sheet); }
+
+.intro { padding-block: 32px 8px; display: grid; gap: 14px; }
+.intro h1 { font-family: var(--font-display); font-size: clamp(1.8rem, 4vw, 2.6rem); line-height: 1.1; margin: 0; letter-spacing: -0.02em; text-wrap: balance; }
+.intro p { margin: 0; max-width: 68ch; color: var(--muted); }
+.facts { display: flex; flex-wrap: wrap; gap: 8px; }
+.fact { background: var(--sheet); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; font-size: 0.88rem; min-width: 0; }
+.fact b { display: block; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; }
+
+.layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 28px; padding-block: 20px 60px; }
+nav.index { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 76px); align-self: start; display: grid; gap: 2px; font-size: 0.9rem; }
+nav.index a { display: flex; justify-content: space-between; gap: 8px; text-decoration: none; color: var(--muted); padding: 6px 10px; border-radius: 6px; }
+nav.index a:hover { background: var(--sheet); color: var(--ink); }
+nav.index .n { font-variant-numeric: tabular-nums; font-size: 0.8rem; }
+@media (max-width: 820px) { .layout { grid-template-columns: minmax(0, 1fr); } nav.index { display: none; } }
+
+section.group { display: grid; gap: 14px; margin-bottom: 34px; scroll-margin-top: 90px; }
+section.group > h2 { font-family: var(--font-display); font-size: 1.35rem; margin: 0; letter-spacing: -0.01em; }
+section.group > p.lead { margin: -6px 0 0; color: var(--muted); max-width: 70ch; }
+
+article.test { background: var(--sheet); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; display: grid; gap: 12px; min-width: 0; scroll-margin-top: 90px; }
+article.test[data-state="pass"] { border-color: color-mix(in srgb, var(--pass) 45%, var(--line)); }
+article.test[data-state="issue"] { border-color: color-mix(in srgb, var(--issue) 55%, var(--line)); }
+.thead { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; }
+.thead h3 { margin: 0; font-size: 1.05rem; font-weight: 600; }
+.id { font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); margin-right: 8px; }
+.tag { font-size: 0.74rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+.tag.opt { color: var(--accent); }
+.why { margin: 0; color: var(--muted); max-width: 72ch; }
+ol.steps { margin: 0; padding-left: 1.4em; display: grid; gap: 6px; }
+ol.steps li { padding-left: 4px; }
+.box { border-radius: 8px; padding: 10px 14px; font-size: 0.93rem; }
+.box b { display: block; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 2px; }
+.expect { background: var(--pass-soft); }
+.expect b { color: var(--pass); }
+.trouble { background: var(--issue-soft); }
+.trouble b { color: var(--issue); }
+.cmd { display: flex; gap: 8px; align-items: stretch; min-width: 0; }
+.cmd pre { flex: 1; margin: 0; background: var(--code-bg); border-radius: 8px; padding: 10px 12px; overflow-x: auto; font: 0.82rem/1.5 var(--font-mono); min-width: 0; }
+.copy { font: 600 0.78rem var(--font-body); border: 1px solid var(--line); background: var(--sheet); color: var(--ink); border-radius: 8px; padding: 0 10px; cursor: pointer; }
+.foot { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+.verdict { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.verdict button { font: 600 0.82rem var(--font-body); border: 0; background: var(--sheet); color: var(--muted); padding: 7px 12px; cursor: pointer; }
+.verdict button + button { border-left: 1px solid var(--line); }
+.verdict button[aria-pressed="true"][data-v="todo"] { background: var(--code-bg); color: var(--ink); }
+.verdict button[aria-pressed="true"][data-v="pass"] { background: var(--pass); color: var(--sheet); }
+.verdict button[aria-pressed="true"][data-v="issue"] { background: var(--issue); color: var(--sheet); }
+.note { flex: 1 1 220px; min-width: 0; font: 0.88rem var(--font-body); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; background: var(--sheet); color: var(--ink); }
+.note[hidden] { display: none !important; }
+.toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--ink); color: var(--sheet); padding: 9px 16px; border-radius: 8px; font-size: 0.88rem; }
+@media (prefers-reduced-motion: reduce) { .track span { transition: none; } }
+</style>
+
+<header class="bar">
+  <div class="wrap">
+    <span class="brand">Test run</span>
+    <div class="progress" aria-live="polite">
+      <div class="track" aria-hidden="true"><span class="p" id="barPass"></span><span class="i" id="barIssue"></span></div>
+      <span class="counts" id="counts">0 passed · 0 problems · 0 of 0</span>
+    </div>
+    <button class="btn primary" id="copySummary" type="button">Copy results for Claude</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="intro">
+    <h1>Test Automation Studio one feature at a time</h1>
+    <p>Work top to bottom. Each test says what to click, what you should see, and what to do if you don't. Mark it <b>Passed</b> or <b>Problem</b> (add a note), and your marks are kept in this browser. When you're done, or stuck, press <b>Copy results for Claude</b> and paste them into the chat.</p>
+    <div class="facts">
+      <div class="fact"><b>Your app</b><a href="https://automation-studio-teal.vercel.app" target="_blank" rel="noopener">automation-studio-teal.vercel.app</a></div>
+      <div class="fact"><b>Time needed</b>About 90 minutes for everything</div>
+      <div class="fact"><b>Good to have</b>A second browser window (private/incognito) and your phone</div>
+    </div>
+  </div>
+
+  <div class="layout">
+    <nav class="index" id="index" aria-label="Test groups"></nav>
+    <div id="groups"></div>
+  </div>
+</main>
+
+<script>
+const APP = "https://automation-studio-teal.vercel.app";
+const GROUPS = [
+  { id: "start", title: "Getting in", lead: "Create your own owner account and learn the screen.", tests: [
+    { id: "A1", title: "Create your account", why: "The first account you create owns its workspace and has every permission.",
+      steps: [`Open <a href="${APP}" target="_blank" rel="noopener">${APP}</a>.`, "Click <b>Create one</b> under the Sign in button.", "Enter your name, your real email and a password of at least 10 characters. Click <b>Create account</b>."],
+      expect: "The dashboard opens with “Good morning/afternoon/evening, <i>your name</i>” and empty charts.",
+      trouble: "“Registration is closed” means ALLOW_REGISTRATION is false in Vercel. Set it to true, redeploy, and try again." },
+    { id: "A2", title: "Find your way around",
+      steps: ["Look at the left sidebar: Workflows, Runs, Connect, Data and Workspace sections.", "Press <kbd>Ctrl</kbd> + <kbd>K</kbd>, type <code>Tables</code> and press <kbd>Enter</kbd>.", "In the top bar, switch between the light, dark and system themes.", "At the bottom of the sidebar, click the arrows to collapse it, then expand it again."],
+      expect: "The command palette jumps to Tables. The theme changes immediately and is remembered after a page reload." },
+    { id: "A3", title: "Sign out and sign back in",
+      steps: ["Click your initials (top right) and choose <b>Sign out</b>.", "Sign in again with your email and password."],
+      expect: "You return to the dashboard. A wrong password shows an error. After 8 wrong attempts the account locks for 15 minutes, so don't overdo it." },
+  ]},
+  { id: "first", title: "Your first workflow", lead: "A workflow is a trigger (what starts it) followed by steps (what it does).", tests: [
+    { id: "B1", title: "Build and test a simple workflow",
+      steps: ["Open <b>Workflows</b> and click <b>New workflow</b>. Name it <code>Hello test</code> and click <b>Create and open editor</b>.", "Click the <b>Manual trigger</b> box on the canvas.", "In <b>Add steps</b> on the right, search for <code>Set fields</code> and click it. A new box appears, connected below the trigger.", "With the new step selected, set <b>Step name</b> to <code>Greeting</code>, <b>Key</b> to <code>greeting</code> and the value to <code>Hello {{ trigger.name }}</code>.", "Click <b>Save</b> (or press <kbd>Ctrl</kbd> + <kbd>S</kbd>).", "Click <b>Test</b>, replace the sample data with <code>{ \"name\": \"Ada\" }</code> and click <b>Run draft</b>."],
+      expect: "The test run shows <b>succeeded</b>, both boxes turn green, and the Greeting step's output is <code>\"greeting\": \"Hello Ada\"</code>.",
+      trouble: "Red “errors” badge in the top bar: click it to see what is missing. Text inside <code>{{ }}</code> must point at data that exists, such as <code>trigger.name</code>." },
+    { id: "B2", title: "Publish the workflow",
+      steps: ["In the editor, click <b>Publish</b>, then <b>Publish & activate</b>.", "Go back to <b>Workflows</b>."],
+      expect: "The editor shows <b>v1 live</b>. In the list, “Hello test” is Active. Draft changes no longer affect the live version until you publish again." },
+    { id: "B3", title: "Make a decision with a condition",
+      steps: ["Open “Hello test”, click the Greeting step, then add <code>Condition (if / else)</code> from Add steps.", "Click <b>Add condition</b>: left side <code>{{ trigger.vip }}</code>, operator <b>is true</b>.", "Save, then Test with <code>{ \"name\": \"Ada\", \"vip\": true }</code>.", "Test again with <code>{ \"name\": \"Bob\", \"vip\": false }</code>."],
+      expect: "Both runs succeed. Open the Condition step in each run: the first goes down the <b>true</b> branch, the second down <b>false</b>." },
+    { id: "B4", title: "Editor tools: undo, tidy up, versions",
+      steps: ["Move a box, then press <kbd>Ctrl</kbd> + <kbd>Z</kbd> (undo) and <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd> (redo).", "Click <b>Tidy up layout</b> in the toolbar.", "Click <b>Versions</b> and look at v1. Try <b>Restore to draft</b>.", "Click <b>Export JSON</b> to download the workflow file."],
+      expect: "Undo/redo move the box back and forth, Tidy up lines the steps up top to bottom, and Restore copies v1 back into your draft." },
+  ]},
+  { id: "runs", title: "Runs and errors", lead: "Every run is recorded so you can see what each step received and produced.", tests: [
+    { id: "C1", title: "Read the execution history",
+      steps: ["Open <b>Executions</b> in the sidebar.", "Use the status and workflow filters.", "Click a run, then click a step in its timeline to expand it."],
+      expect: "You see each step's input, output, duration and status. Passwords and keys show as <code>[redacted]</code>." },
+    { id: "C2", title: "Call a web API (HTTP request)",
+      steps: ["Create a workflow “HTTP test” and add <code>HTTP request</code> after the trigger.", "Method <b>GET</b>, URL <code>https://httpbin.org/json</code>. Save.", "Click <b>Test</b> and <b>untick “Simulate external actions”</b> in the test dialog, then click <b>Run draft</b>. (With it ticked, outside calls are faked and the output says <code>\"_mock\": true</code>.)"],
+      expect: "The run succeeds and the HTTP step's output contains a <code>slideshow</code> object, with no <code>_mock</code> field.",
+      trouble: "httpbin.org is a free public test site and is sometimes slow. Run it again before reporting a problem." },
+    { id: "C3", title: "See a failure clearly",
+      steps: ["In “HTTP test”, change the URL to <code>https://httpbin.org/status/500</code> and save.", "Click <b>Test</b>, <b>untick “Simulate external actions”</b>, and click <b>Run draft</b>.", "Open <b>Failed</b> in the sidebar.", "Back in the editor, change the URL to <code>http://127.0.0.1/admin</code>, save, and Test again with “Simulate external actions” unticked."],
+      expect: "The first test fails with a clear HTTP 500 message and appears under Failed. The second is <b>blocked</b>: the app refuses to call private network addresses, which is a security feature." },
+  ]},
+  { id: "lead", title: "Forms, AI and approvals", lead: "The flagship flow: a public form, AI scoring, a human approval, then an email.", tests: [
+    { id: "D1", title: "Install the lead intake template",
+      steps: ["Open <b>Templates</b>, find “Lead intake, AI qualification & approved outreach” and click <b>Use template</b>.", "Note the public form link shown in the dialog, then click <b>Open in editor</b>.", "Click <b>Publish</b>, then <b>Publish & activate</b>."],
+      expect: "The template created a table, a public form and a workflow that is now <b>v1 live</b>." },
+    { id: "D2", title: "Submit the form like a visitor",
+      steps: ["Open the form link (it looks like <code>/f/contact-us-…</code>) in a private/incognito window.", "Fill in a name, an email you can recognise, and a message such as <code>We have budget and need a demo next week</code>.", "Click <b>Submit</b>."],
+      expect: "The visitor sees “Your response has been recorded”. In your main window, a dot appears on the bell in the top bar within about 30 seconds." },
+    { id: "D3", title: "Approve the drafted reply",
+      steps: ["Open <b>Approvals</b>. You should see “Send reply to <i>that email</i>?”.", "Read the AI-drafted message, optionally add a comment, then click <b>Approve</b>.", "Open <b>Email outbox</b>."],
+      expect: "The email appears in the outbox. Without SMTP settings it is stored there and <b>not actually sent</b> (test E3 covers real sending). The run in Executions is succeeded.",
+      trouble: "Nothing in Approvals after a minute: open Executions, find the run, and check which step failed. Note that without an AI connection the AI step uses a labelled test (“mock”) model." },
+    { id: "D4", title: "Reject instead",
+      steps: ["Submit the form once more from the private window.", "In Approvals, click <b>Reject</b>."],
+      expect: "No new email appears in the outbox, and the run shows the rejection." },
+  ]},
+  { id: "data", title: "Data: tables and forms", lead: "Built-in tables store records; forms collect them from anyone with the link.", tests: [
+    { id: "E1", title: "Work with a table",
+      steps: ["Open <b>Tables</b>, click <b>New table</b>, name it <code>Contacts</code>.", "Add columns <code>name</code> (text) and <code>email</code>, then save.", "Click <b>Add record</b> twice with different people.", "Use <b>Search records</b>, then <b>Export CSV</b>.", "Click <b>Import CSV</b>, paste two lines such as <code>name,email</code> and <code>Grace,grace@example.com</code>, and import."],
+      expect: "Records appear immediately, search filters them, the export downloads a CSV, and the imported row shows up." },
+    { id: "E2", title: "Build your own form",
+      steps: ["Open <b>Forms</b> and click <b>New form</b>.", "Add fields (for example Name and Email) with <b>Add field</b>, set <b>Store submissions in table</b> to Contacts, and save.", "Open the form's public link in a private window and submit it."],
+      expect: "A new record appears in the Contacts table." },
+    { id: "E3", title: "Start a workflow from a form",
+      steps: ["Create a workflow, then add the <code>Form submitted</code> trigger from Add steps (it replaces the Manual trigger) and pick your form.", "Add <code>Send email</code>: To your own email, a subject, and a body using <code>{{ trigger }}</code> data.", "Publish & activate, then submit the form again."],
+      expect: "A new run appears in Executions and the email appears in the Email outbox. It is actually delivered only after you add SMTP settings in Vercel." },
+  ]},
+  { id: "triggers", title: "Other triggers", lead: "Ways to start workflows automatically.", tests: [
+    { id: "F1", title: "Webhook (another system calls your workflow)",
+      steps: ["Create a workflow, add the <code>Webhook</code> trigger (it replaces Manual), add <code>Set fields</code> with value <code>Hi {{ trigger.body.name }}</code>.", "Publish & activate. Click the trigger and copy the <b>Webhook URL</b>.", "In PowerShell, run the command below with your URL in place of <code>PASTE_URL</code>."],
+      cmd: `Invoke-RestMethod -Method Post -Uri "PASTE_URL" -ContentType "application/json" -Body '{"name":"Ada"}'`,
+      expect: "PowerShell prints an <code>executionId</code>. A succeeded run appears in Executions within a few seconds." },
+    { id: "F2", title: "Schedule (runs by itself)", tag: "Needs the GitHub queue tick",
+      steps: ["Create a workflow with the <code>Schedule</code> trigger: Schedule type <b>Every N minutes</b>, Interval <code>5</code>.", "Add any step, then Publish & activate.", "Wait 15 minutes and open Executions."],
+      expect: "New runs appear about every 5 minutes. On Vercel's free plan timing is approximate; GitHub sometimes runs the tick a few minutes late.",
+      trouble: "No runs at all: check that the GitHub Action “Queue tick” is running (repository → Actions) and that the APP_URL and CRON_SECRET secrets are set." },
+    { id: "F3", title: "Delay step",
+      steps: ["In any workflow add <code>Delay</code>: For a duration, Amount <code>10</code>, Unit seconds. Test it.", "Change it to 10 <b>minutes</b>, publish, and trigger it."],
+      expect: "The 10-second delay finishes on its own. The 10-minute delay shows the run as waiting, then completes on the first queue tick after 10 minutes." },
+  ]},
+  { id: "connect", title: "Connections and AI", lead: "Real AI and outside apps need your own accounts. These are optional.", tests: [
+    { id: "G1", title: "AI with a real model", tag: "Optional · needs an API key", optional: true,
+      steps: ["Get an API key from your AI provider (for example Anthropic or OpenAI).", "Open <b>AI models</b> and click <b>Add AI connection</b>. Choose the provider, paste the key and save. Click <b>Test</b>.", "Rerun the lead form test (D2)."],
+      expect: "Test succeeds, AI outputs no longer say “mock”, and Usage shows tokens used." },
+    { id: "G2", title: "Real email delivery", tag: "Optional · needs SMTP", optional: true,
+      steps: ["Get SMTP details from your email provider (host, port, user, password).", "In Vercel → automation-studio → Settings → Environment Variables, add <code>SMTP_HOST</code>, <code>SMTP_PORT</code>, <code>SMTP_USER</code>, <code>SMTP_PASS</code>, <code>SMTP_FROM</code>. Redeploy.", "Repeat test D3 or E3 using your own email address."],
+      expect: "The email arrives in your inbox and shows as sent in the outbox." },
+    { id: "G3", title: "Connect an outside app", tag: "Optional", optional: true,
+      steps: ["Open <b>Connections</b> and click <b>Add connection</b>.", "Pick an app you use (Slack incoming webhook is the easiest), fill in its details and save. Click <b>Test</b>.", "Use it as a step in a workflow."],
+      expect: "The connection tests successfully and the step works. Saved secrets are never shown again; editing a connection only changes what you retype." },
+  ]},
+  { id: "team", title: "Team and security", lead: "Accounts, permissions and protection.", tests: [
+    { id: "H1", title: "Add a team member",
+      steps: ["Open <b>Team & API</b> and click <b>Add member</b>. Use a second email you own and the role <b>viewer</b>.", "Copy the temporary password shown (it is shown only once).", "Sign in as that member in a private window and try to edit a workflow."],
+      expect: "The viewer can see workflows and runs but cannot change them. Change their role to editor and they can." },
+    { id: "H2", title: "Turn on two-factor sign-in",
+      steps: ["Open <b>Settings</b> and click <b>Set up two-factor</b>.", "Scan the QR code with an authenticator app (Google Authenticator, Microsoft Authenticator, 1Password…).", "Enter the 6-digit code and click <b>Confirm and turn on</b>. Save the recovery codes and click <b>I saved them</b>.", "Sign out and sign in again."],
+      expect: "After your password, the app asks for the 6-digit code. A recovery code also works once instead of the app code." },
+    { id: "H3", title: "Require two-factor for everyone", tag: "Optional", optional: true,
+      steps: ["In Settings, tick <b>Require two-factor authentication for all</b> members and save.", "Sign in as the team member from H1."],
+      expect: "The member must set up two-factor before they can use anything else." },
+    { id: "H4", title: "API token", tag: "Optional · for developers", optional: true,
+      steps: ["In Team & API, click <b>New token</b>, give it the read scope and create it. Copy it (shown once).", "In PowerShell, run the command below with your token."],
+      cmd: `Invoke-RestMethod -Uri "${APP}/api/workflows" -Headers @{ Authorization = "Bearer PASTE_TOKEN" }`,
+      expect: "PowerShell lists your workflows. After you click <b>Revoke</b>, the same command is refused." },
+  ]},
+  { id: "finish", title: "Finish up", lead: "Lock the door once testing is done.", tests: [
+    { id: "Z1", title: "Close public sign-ups",
+      steps: ["In Vercel → automation-studio → Settings → Environment Variables, edit <code>ALLOW_REGISTRATION</code> (Production) and set it to <code>false</code>.", "Deployments → ⋯ on the latest → <b>Redeploy</b>.", "Open the app in a private window and try <b>Create one</b>."],
+      expect: "New sign-ups are refused. You and the members you add can still sign in." },
+    { id: "Z2", title: "Check Usage and Settings",
+      steps: ["Open <b>Usage</b> and look at runs and AI tokens.", "In Settings, set <b>Keep execution history (days)</b> and the <b>Monthly AI token budget</b> to values that suit you, and save."],
+      expect: "The numbers match the testing you did today, and the settings are saved." },
+  ]},
+];
+
+const KEY = "as-test-run-v1";
+let state = {};
+try { state = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch { state = {}; }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} };
+const all = GROUPS.flatMap((g) => g.tests);
+
+function el(html) { const t = document.createElement("template"); t.innerHTML = html.trim(); return t.content.firstElementChild; }
+
+const groupsEl = document.getElementById("groups");
+const indexEl = document.getElementById("index");
+for (const g of GROUPS) {
+  const sec = el(`<section class="group" id="${g.id}"><h2>${g.title}</h2><p class="lead">${g.lead}</p></section>`);
+  indexEl.append(el(`<a href="#${g.id}"><span>${g.title}</span><span class="n" data-count="${g.id}"></span></a>`));
+  for (const t of g.tests) {
+    const s = state[t.id] || { v: "todo", note: "" };
+    const card = el(`<article class="test" id="t-${t.id}" data-state="${s.v}">
+      <div class="thead"><h3><span class="id">${t.id}</span>${t.title}</h3>${t.tag ? `<span class="tag ${t.optional ? "opt" : ""}">${t.tag}</span>` : ""}</div>
+      ${t.why ? `<p class="why">${t.why}</p>` : ""}
+      <ol class="steps">${t.steps.map((x) => `<li>${x}</li>`).join("")}</ol>
+      ${t.cmd ? `<div class="cmd"><pre></pre><button class="copy" type="button">Copy</button></div>` : ""}
+      <div class="box expect"><b>You should see</b>${t.expect}</div>
+      ${t.trouble ? `<div class="box trouble"><b>If not</b>${t.trouble}</div>` : ""}
+      <div class="foot">
+        <div class="verdict" role="group" aria-label="Result for ${t.id}">
+          <button type="button" data-v="todo">Not done</button><button type="button" data-v="pass">Passed</button><button type="button" data-v="issue">Problem</button>
+        </div>
+        <input class="note" id="note-${t.id}" type="text" placeholder="What happened? (shown when you mark a problem)" value="">
+      </div>
+    </article>`);
+    if (t.cmd) {
+      card.querySelector("pre").textContent = t.cmd;
+      card.querySelector(".copy").addEventListener("click", (e) => copyText(t.cmd, e.currentTarget.previousElementSibling));
+    }
+    const note = card.querySelector(".note");
+    note.value = s.note || "";
+    note.hidden = s.v !== "issue";
+    note.addEventListener("input", () => { state[t.id] = { ...(state[t.id] || { v: "issue" }), note: note.value }; save(); });
+    card.querySelectorAll(".verdict button").forEach((b) => {
+      b.setAttribute("aria-pressed", String(b.dataset.v === s.v));
+      b.addEventListener("click", () => {
+        const v = b.dataset.v;
+        state[t.id] = { v, note: note.value };
+        save();
+        card.dataset.state = v;
+        card.querySelectorAll(".verdict button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+        note.hidden = v !== "issue";
+        if (v === "issue") note.focus();
+        refresh();
+      });
+    });
+    sec.append(card);
+  }
+  groupsEl.append(sec);
+}
+
+function refresh() {
+  const v = (t) => (state[t.id] || {}).v || "todo";
+  const pass = all.filter((t) => v(t) === "pass").length;
+  const issue = all.filter((t) => v(t) === "issue").length;
+  document.getElementById("counts").textContent = `${pass} passed · ${issue} problem${issue === 1 ? "" : "s"} · ${pass + issue} of ${all.length}`;
+  document.getElementById("barPass").style.width = `${(pass / all.length) * 100}%`;
+  document.getElementById("barIssue").style.width = `${(issue / all.length) * 100}%`;
+  for (const g of GROUPS) {
+    const done = g.tests.filter((t) => v(t) !== "todo").length;
+    indexEl.querySelector(`[data-count="${g.id}"]`).textContent = `${done}/${g.tests.length}`;
+  }
+}
+refresh();
+
+function toast(msg) {
+  const t = el(`<div class="toast" role="status"></div>`);
+  t.textContent = msg;
+  document.body.append(t);
+  setTimeout(() => t.remove(), 2200);
+}
+function copyText(text, fallbackEl) {
+  const fallback = () => {
+    if (fallbackEl) { const r = document.createRange(); r.selectNodeContents(fallbackEl); const s = getSelection(); s.removeAllRanges(); s.addRange(r); }
+    toast("Selected. Press Ctrl+C to copy.");
+  };
+  try { navigator.clipboard.writeText(text).then(() => toast("Copied"), fallback); } catch { fallback(); }
+}
+document.getElementById("copySummary").addEventListener("click", () => {
+  const lines = ["Automation Studio test results:"];
+  for (const g of GROUPS) for (const t of g.tests) {
+    const s = state[t.id] || { v: "todo" };
+    const mark = s.v === "pass" ? "PASSED" : s.v === "issue" ? "PROBLEM" : "not done";
+    lines.push(`${t.id} ${t.title}: ${mark}${s.v === "issue" && s.note ? ` — ${s.note}` : ""}`);
+  }
+  const text = lines.join("\n");
+  let pre = document.getElementById("summaryFallback");
+  if (!pre) { pre = el(`<pre id="summaryFallback" class="wrap" style="white-space:pre-wrap;font:0.8rem var(--font-mono)"></pre>`); pre.hidden = true; document.body.append(pre); }
+  pre.textContent = text;
+  try {
+    navigator.clipboard.writeText(text).then(() => toast("Results copied. Paste them into the chat."), () => { pre.hidden = false; copyText(text, pre); });
+  } catch { pre.hidden = false; copyText(text, pre); }
+});
+</script>

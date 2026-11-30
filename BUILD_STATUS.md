@@ -8,6 +8,7 @@ All 12 phases are implemented, plus a production-hardening pass and a redesigned
 
 ### Verified on this machine
 
+- **All 12 templates:** installed and published through the wizard and run with realistic data (`all-templates.test.ts`); no template errors.
 - **One-step template setup:** the wizard creates, connects and publishes a template from the keys and settings you type (`template-setup.test.ts`: 7 tests, plus a browser test). The Google Places lead finder runs end to end against a fake Places server, keeps only businesses without a real website, and never duplicates rows when re-run. Not run against the real Google API from the test suite (done by hand with a real key).
 
 - **Typecheck, unit/integration tests and build** pass. Run the suites with `npm test`; `npm run test:postgres` runs the server suite against the real PostgreSQL wire protocol.

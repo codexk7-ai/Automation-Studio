@@ -38,6 +38,9 @@ interface AiCallOutcome {
 
 async function callModel(ctx: StepContext, req: Omit<CompletionRequest, "signal" | "model" | "effort" | "maxTokens">): Promise<AiCallOutcome> {
   const provider = ctx.useMocks && !ctx.credential ? providerFromCredential(ctx.app) : providerFromCredential(ctx.app, ctx.credential);
+  if (provider.kind === "mock" && !ctx.useMocks && !ctx.app.config.allowSimulated) {
+    throw new StepError("config", "No AI model is connected. Open AI models, add your provider and API key, and select it on this step (templates ask for it when you install them).");
+  }
   if (provider.kind === "mock") ctx.log("No AI connection selected: using the mock test adapter (heuristic output, no model called).");
   await assertBudget(ctx.app, ctx.workspaceId);
   const result = await provider.complete({

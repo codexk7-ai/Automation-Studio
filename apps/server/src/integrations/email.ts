@@ -80,6 +80,9 @@ export async function sendEmail(app: AppContext, workspaceId: string, executionI
       [id, workspaceId, executionId, provider, status, [...msg.to, ...msg.cc].join(", "), msg.subject, msg.text ?? null, msg.html ?? null, providerMessageId, error],
     );
   };
+  if (!smtp && !simulate && !app.config.allowSimulated) {
+    throw new StepError("config", "No email server is connected, so the message cannot be delivered. Add your SMTP details (Connections) and select them on the Send email step.");
+  }
   if (!smtp || simulate) {
     await record(simulate ? "simulated" : "captured", null, null);
     return { id, provider, delivered: false, status: simulate ? "simulated" : "captured", note: simulate ? "Test run: email not sent." : "No SMTP configured: email captured in the local outbox and NOT delivered." };

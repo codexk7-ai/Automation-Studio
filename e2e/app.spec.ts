@@ -73,6 +73,12 @@ test("template + public form triggers a run that waits for approval", async ({ p
   await expect(page.getByRole("heading", { name: /Good (morning|afternoon|evening)/ })).toBeVisible();
   await page.goto("/templates");
   await page.locator(".tpl-card", { hasText: "Lead intake" }).getByRole("button", { name: "Use template" }).click();
+  // No keys here: create as a draft (test mode simulates AI and email), then publish from the editor.
+  await page.getByLabel("AI model connection").selectOption("skip");
+  await page.getByLabel("Email (SMTP) connection").selectOption("skip");
+  await expect(page.getByRole("button", { name: "Create and publish" })).toBeDisabled();
+  await page.getByRole("button", { name: "Create as draft" }).click();
+  await expect(page.getByRole("heading", { name: "Created as a draft" })).toBeVisible();
   const formLink = page.getByRole("link", { name: /\/f\// });
   const href = await formLink.getAttribute("href");
   await page.getByRole("button", { name: "Open in editor" }).click();
@@ -108,4 +114,33 @@ test("theme switch and sidebar collapse persist", async ({ page }) => {
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await expect(page.locator(".app")).toHaveClass(/collapsed/);
+});
+
+test("template wizard: one API key and one click publishes the lead finder", async ({ page }) => {
+  await page.goto("/register");
+  await page.getByLabel("Email").fill(`e2e-wizard-${Date.now()}@example.com`);
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.getByRole("heading", { name: /Good (morning|afternoon|evening)/ })).toBeVisible();
+  await page.goto("/templates");
+  await page.locator(".tpl-card", { hasText: "Local business leads" }).getByRole("button", { name: "Use template" }).click();
+
+  // Publishing is blocked until the key is entered.
+  await expect(page.getByRole("button", { name: "Create and publish" })).toBeDisabled();
+  await page.getByLabel("Type of business").fill("salon");
+  await page.getByLabel("City or area").fill("Adyar Chennai");
+  await page.getByLabel("API key *").fill("AIza-test-key-not-real");
+  await expect(page.getByRole("button", { name: "Create and publish" })).toBeEnabled();
+  await page.getByRole("button", { name: "Create and publish" }).click();
+
+  await expect(page.getByRole("heading", { name: "Your workflow is live" })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("button", { name: "Run now" })).toBeVisible();
+  await expect(page.getByText("Tables: Prospects")).toBeVisible();
+  await expect(page.getByText("saved, encrypted")).toBeVisible();
+
+  // The key is never shown again, and the workflow is active in the list.
+  await page.getByRole("button", { name: "Open in editor" }).click();
+  await expect(page).toHaveURL(/\/workflows\/wf_/);
+  await expect(page.getByText("v1 live")).toBeVisible();
+  await expect(page.getByText("AIza-test-key-not-real")).toHaveCount(0);
 });

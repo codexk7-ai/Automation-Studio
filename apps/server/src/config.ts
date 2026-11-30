@@ -45,6 +45,8 @@ export interface AppConfig {
   workerConcurrency: number;
   workerPollMs: number;
   allowRegistration: boolean;
+  /** Allow simulated services in live runs: the mock AI adapter and the local email outbox. Off in production so a missing connection fails loudly instead of producing fake output. */
+  allowSimulated: boolean;
   /** Login/registration attempts per IP per minute. */
   authRateLimitPerMinute: number;
   /** host:port entries exempt from private-network SSRF blocking (e.g. local Ollama). */
@@ -89,6 +91,7 @@ export function loadConfig(overrides: Partial<AppConfig> = {}): AppConfig {
     workerConcurrency: Math.max(1, int(process.env.WORKER_CONCURRENCY, 4)),
     workerPollMs: Math.max(50, int(process.env.WORKER_POLL_MS, 500)),
     allowRegistration: bool(process.env.ALLOW_REGISTRATION, true),
+    allowSimulated: bool(process.env.ALLOW_SIMULATED_SERVICES, env !== "production"),
     authRateLimitPerMinute: Math.max(1, int(process.env.AUTH_RATE_LIMIT_PER_MINUTE, 10)),
     outboundAllowlist: (process.env.OUTBOUND_ALLOWLIST ?? "localhost:11434,127.0.0.1:11434")
       .split(",")

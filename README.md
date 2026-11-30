@@ -47,7 +47,7 @@ Import the GitHub repository in Vercel, add Neon from the Storage tab, and set `
 | Data: tables, CSV, transforms | Works |
 | Generic HTTP requests (public URLs; private networks blocked) | Works |
 | Email | Captured in a local outbox, **not delivered**, until SMTP is configured |
-| AI steps | Mock test adapter (labelled `_mock: true`) until you connect Ollama (free, local; verified with llama3.2) or a hosted provider |
+| AI steps | Test runs use a labelled mock adapter. Live runs need a real model: the template wizard asks for your Anthropic/OpenAI key, or connect Ollama (free, local; verified with llama3.2). In production a live AI step without a connection fails clearly instead of faking output |
 | MCP server (`/mcp`) and external MCP client | Works |
 | Google Sheets / YouTube, WhatsApp, HubSpot, Slack, external PostgreSQL | Need your own accounts; simulated in test runs |
 

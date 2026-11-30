@@ -47,6 +47,7 @@ gh repo create automation-studio --private --source . --push
 | `ENCRYPTION_KEY` | `openssl rand -hex 32`. **Store a copy in a password manager.** Losing it makes saved connections unreadable |
 | `CRON_SECRET` | `openssl rand -hex 32`. Vercel Cron sends it automatically; GitHub needs it too (step 5) |
 | `ALLOW_REGISTRATION` | `true` until your account exists, then `false` |
+| `ALLOW_SIMULATED_SERVICES` | Leave unset. In production, live AI and email steps need real connections (the template wizard asks for the keys). Set `true` only for demos |
 | `METRICS_TOKEN` | Optional. Enables `/metrics` for Prometheus |
 | `PUBLIC_URL` | Only for a custom domain, e.g. `https://automate.example.com`. Defaults to the project's production domain |
 | `SMTP_*`, `EMAIL_FROM` | Optional, for real email delivery |

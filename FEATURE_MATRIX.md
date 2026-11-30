@@ -51,7 +51,8 @@ Legend: **✅ Done** = implemented and covered by an automated test or verified 
 | Data tables: typed columns, CRUD, search, filters, sort, pagination, unique, CSV import/export, retention, table-level roles | ✅ | |
 | Per-record permissions | ✅ | Table option "members see only their own records"; admins see all and reassign owners (tested) |
 | Forms (public, rate-limited, honeypot) → table + trigger | ✅ | No CAPTCHA |
-| Templates (11) creating real tables/forms/drafts | ✅ | |
+| Templates (12) with one-step setup | ✅ | Pick a template, type the API key(s) and settings, click **Create and publish**: tables, forms, helper workflows and encrypted connections are created, attached to the right steps and published. Saved keys and existing tables/forms are reused. Includes a Google Places lead finder (businesses without a website). WhatsApp and YouTube still need their own account-side setup (Meta webhook, Google project) |
+| Production guards for simulated services | ✅ | In production, a live AI step with no AI connection and a live email with no SMTP **fail with a clear message** instead of returning mock output or filling the local outbox. Test runs still simulate. `ALLOW_SIMULATED_SERVICES=true` restores the old behaviour for demos |
 | Usage page, AI token budgets, cost estimates | ✅ | Cost only for models with known prices |
 | Team: members, roles, API tokens with scopes/expiry | ✅ | No email invitations (temporary password shown once) |
 | Audit log | ✅ | |

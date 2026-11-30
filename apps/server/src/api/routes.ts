@@ -404,11 +404,17 @@ export async function registerApiRoutes(server: FastifyInstance, app: AppContext
   server.get("/api/workflows/:id/sample-data", async (req) => sampleData(app, reader(req).workspaceId, params(req).id!));
 
   // ---------------------------------------------------------------- templates
-  server.get("/api/templates", async (req) => {
-    reader(req);
-    return listTemplates();
+  server.get("/api/templates", async (req) => listTemplates(app, reader(req).workspaceId));
+  server.post("/api/templates/:id/instantiate", async (req) => {
+    const b = body(req);
+    return instantiateTemplate(app, need(req), params(req).id!, {
+      name: str(b.name),
+      projectId: str(b.projectId),
+      inputs: b.inputs && typeof b.inputs === "object" ? (b.inputs as Record<string, string>) : undefined,
+      connections: b.connections && typeof b.connections === "object" ? (b.connections as Record<string, { existingId?: string; values?: Record<string, string>; skip?: boolean }>) : undefined,
+      publish: b.publish === true,
+    });
   });
-  server.post("/api/templates/:id/instantiate", async (req) => instantiateTemplate(app, need(req), params(req).id!, { name: str(body(req).name), projectId: str(body(req).projectId) }));
 
   // ---------------------------------------------------------------- executions & approvals
   server.get("/api/executions", async (req) => {
